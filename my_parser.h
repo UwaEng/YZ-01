@@ -9,6 +9,7 @@
 #define FLG_CLR(flg,var) (var&=(~flg))
 #define FLG_TOG(flg,var) (var^=flg)
 #define is_letter(x) (in_range(x,'a','z')&&in_range(x,'A','Z'))
+#define CALL_ARG3(func,arg0,arg1,arg2) if(func!=NULL)func(arg0,arg1,arg2)
 
 #define CMD_PING 0
 #define CMD_COPY 1
@@ -22,6 +23,10 @@
 #define ID_MR 3
 #define ID_SD 4
 
+#define FAULT_IGNORE    0
+#define FAULT_FLG_RET   0x01
+#define FAULT_FLG_SKIP  0x02
+
 typedef union{
     int32_t i32;
     float flt;
@@ -30,7 +35,9 @@ typedef union{
 }b32_para_t;
 
 typedef void (*PARSE_CB)(uint8_t,uint8_t,b32_para_t*);
-int buf2int(char *buf);
-float buf2flt(char *buf);
+typedef void (*PARSE_FAULT_CB)(uint8_t,uint8_t,uint8_t*);
+
+int buf2int(char *buf,uint8_t *bytes_to_skip);
+float buf2flt(char *buf,uint8_t *bytes_to_skip);
 
 #endif
