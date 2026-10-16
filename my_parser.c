@@ -194,7 +194,7 @@ void parase_buf(char *buf)
         if(FLG_GET(FAULT_FLG_RET,fault_ret_flg))return;
         if(!FLG_GET(FAULT_FLG_SKIP,fault_ret_flg))
             CALL_ARG3(global_cb,cmd,id,&para);
-        else FLG_CLR(FAULT_FLG_RET,fault_ret_flg);
+        else FLG_CLR(FAULT_FLG_SKIP,fault_ret_flg);
         if(cmd_index==CMD_COPY)return 0;
     }
 }
