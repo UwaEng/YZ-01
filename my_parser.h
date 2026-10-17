@@ -8,7 +8,7 @@
 #define FLG_SET(flg,var) (var|=flg)
 #define FLG_CLR(flg,var) (var&=(~flg))
 #define FLG_TOG(flg,var) (var^=flg)
-#define is_letter(x) (in_range(x,'a','z')&&in_range(x,'A','Z'))
+#define is_letter(x) (in_range(x,'a','z')||in_range(x,'A','Z'))
 #define CALL_ARG3(func,arg0,arg1,arg2) if(func!=NULL)func(arg0,arg1,arg2)
 
 #define CMD_PING 0
@@ -39,5 +39,9 @@ typedef void (*PARSE_FAULT_CB)(uint8_t,uint8_t,uint8_t*);
 
 int buf2int(char *buf,uint8_t *bytes_to_skip);
 float buf2flt(char *buf,uint8_t *bytes_to_skip);
+
+void register_parse_cb(PARSE_CB cb);   //cmd,id,para
+void register_fault_cb(PARSE_FAULT_CB cb);   //fault cmd,error code,return flags
+void parase_buf(char *buf);
 
 #endif

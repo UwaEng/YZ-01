@@ -65,10 +65,7 @@ float buf2flt(char *buf,uint8_t *bytes_to_skip)
             buf++;
         }
     }
-    if(FLG_GET(0x01,flgs)){
-        pdec=-pdec;
-        pint=-pint;
-    }
+    if(FLG_GET(0x01,flgs))pint=-pint;
     float fint,fdec;
     fdec=pdec;
     fint=pint;
@@ -77,6 +74,7 @@ float buf2flt(char *buf,uint8_t *bytes_to_skip)
         fdec/=10;
     }
     *bytes_to_skip=buf-buf_base;
+    if(FLG_GET(0x01,flgs))fdec=-fdec;
     return fint+fdec;
 }
 
@@ -95,21 +93,25 @@ const char valid_id[][2]={"mm","mv","ml","mr","sd"};
 
 uint8_t fetch_cmd_ind(char cmd_char)
 {
-    for(uint8_t _=0;_<sizeof(valid_id);_++)  if(valid_cmd[_]==cmd_char)return _;
+    uint8_t idx;
+    for(idx=0;idx<sizeof(valid_cmd);idx++)  if(valid_cmd[idx]==cmd_char)return idx;
     return 0xFF;
 }
 uint8_t fetch_id_ind(char *id_buf)
 {
-    for(uint8_t _=0;_<sizeof(valid_id)/2;_++)
-        if(memcmp(valid_id[_],id_buf,2)==0) return _;
+    uint8_t idx;
+    for(idx=0;idx<sizeof(valid_cmd);idx++)
+        if(memcmp(valid_id[idx],id_buf,2)==0) return idx;
     return 0xFF;
 }
 
- //0=ok 1=no useable data 2=invalid data
+ //0=ok 1=no useable data 2=invalid cmd,3=invalid id,4=stutctual error
 void parase_buf(char *buf) 
 {
     uint8_t _;
+    uint8_t *cur_buf;
     uint8_t cmd_index,id_index,fault_ret_flg;
+    cur_buf=buf;
     fault_ret_flg=0;
     //skip invalid datas
     for(_=0;_<64;_++){
@@ -118,17 +120,14 @@ void parase_buf(char *buf)
     }
     //get cmd
     if(_==64)CALL_ARG3(global_fault_cb,0xFF,1,&fault_ret_flg);
-    cmd_index=fetch_cmd_ind(*buf);
+    cmd_index=fetch_cmd_ind(*cur_buf);
     if(cmd_index==0xFF)CALL_ARG3(global_fault_cb,0xFF,2,&fault_ret_flg);
     if(FLG_GET(FAULT_FLG_RET,fault_ret_flg))return;
-    buf++;
-    uint8_t *cur_buf;
-    cur_buf=buf;
+    cur_buf++;
 
     uint8_t cmd,id;
     b32_para_t para;
     for(_=0;_<10;_++){
-        if(*cur_buf=='\n')return;
         cmd=cmd_index;
         id=0xFF;
         para.i32=0;
@@ -139,16 +138,16 @@ void parase_buf(char *buf)
                 break;
             
             case CMD_FETCH:
-                id=fetch_id_ind(*cur_buf);
-                if(id==0xFF)CALL_ARG3(global_fault_cb,cmd_index,2,&fault_ret_flg);
+                id=fetch_id_ind(cur_buf);
+                if(id==0xFF)CALL_ARG3(global_fault_cb,cmd_index,3,&fault_ret_flg);
                 cur_buf+=2;
                 if(*cur_buf==':')cur_buf++;
-                if(*cur_buf!='\n')CALL_ARG3(global_fault_cb,cmd_index,2,&fault_ret_flg);
+                if(*cur_buf!='\n')CALL_ARG3(global_fault_cb,cmd_index,4,&fault_ret_flg);
                 break;
 
             case CMD_SET:
-                id=fetch_id_ind(*cur_buf);
-                if(id==0xFF)CALL_ARG3(global_fault_cb,cmd_index,2,&fault_ret_flg);
+                id=fetch_id_ind(cur_buf);
+                if(id==0xFF)CALL_ARG3(global_fault_cb,cmd_index,3,&fault_ret_flg);
                 cur_buf+=2;
                 if(*cur_buf==':')cur_buf++;
                 uint8_t num_len;
@@ -166,12 +165,12 @@ void parase_buf(char *buf)
                         break;
                         
                     case ID_ML:
-                        para.i8=buf2int(cur_buf,&num_len);
+                        para.i32=buf2int(cur_buf,&num_len);
                         cur_buf+=num_len;
                         break;
                         
                     case ID_MR:
-                        para.i8=buf2int(cur_buf,&num_len);
+                        para.i32=buf2int(cur_buf,&num_len);
                         cur_buf+=num_len;
                         break;
                         
@@ -181,21 +180,31 @@ void parase_buf(char *buf)
                         break;
                     
                     default:
-                        CALL_ARG3(global_fault_cb,cmd_index,2,&fault_ret_flg);
+                        CALL_ARG3(global_fault_cb,cmd_index,3,&fault_ret_flg);
                         break;
                 }
                 break;
+            
+            case CMD_PING:
+                break;
 
+            case CMD_ERROR:
+                break;
 
             default:
                 CALL_ARG3(global_fault_cb,cmd_index,2,&fault_ret_flg);
                 break;
         }
+        if(*cur_buf!='\n'){
+            if(*cur_buf==',')cur_buf++;
+            else CALL_ARG3(global_fault_cb,cmd_index,4,&fault_ret_flg);
+        }
         if(FLG_GET(FAULT_FLG_RET,fault_ret_flg))return;
         if(!FLG_GET(FAULT_FLG_SKIP,fault_ret_flg))
             CALL_ARG3(global_cb,cmd,id,&para);
         else FLG_CLR(FAULT_FLG_SKIP,fault_ret_flg);
-        if(cmd_index==CMD_COPY)return 0;
+        if(cmd_index==CMD_COPY)return;
+        if(*cur_buf=='\n')return;
     }
 }
 
