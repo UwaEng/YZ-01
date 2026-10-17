@@ -8,14 +8,14 @@ int resi;
 float resf;
 uint8_t i,j;
 
-void parase_handler(uint8_t cidx,uint8_t iidx,b32_para_t* para)
+void parase_handler(CMD_t cidx,ID_t iidx,b32_para_t* para)
 {
-    if(iidx!=ID_MV&&iidx!=ID_SD)
+    if(iidx!=MV&&iidx!=SD)
         printf("cmd:%d,id:%d,para:%d\r\n",cidx,iidx,para->i8);
     else
         printf("cmd:%d,id:%d,para:%f\r\n",cidx,iidx,para->flt);
 }
-void parase_fault_handler(uint8_t fcidx,uint8_t errcode,uint8_t* flgs)
+void parase_fault_handler(CMD_t fcidx,uint8_t errcode,uint8_t* flgs)
 {
     printf("parase fault,cmd:%d,errcode:%d,flg seted to FAULT_FLG_RET.\r\n",fcidx,errcode);
     *flgs|=FAULT_FLG_RET;

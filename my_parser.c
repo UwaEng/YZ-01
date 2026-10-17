@@ -125,19 +125,18 @@ void parase_buf(char *buf)
     if(FLG_GET(FAULT_FLG_RET,fault_ret_flg))return;
     cur_buf++;
 
-    uint8_t cmd,id;
+    uint8_t id;
     b32_para_t para;
     for(_=0;_<10;_++){
-        cmd=cmd_index;
         id=0xFF;
         para.i32=0;
         switch (cmd_index)
         {
-            case CMD_COPY:
+            case COPY:
                 para.pnt=cur_buf;
                 break;
             
-            case CMD_FETCH:
+            case FETCH:
                 id=fetch_id_ind(cur_buf);
                 if(id==0xFF)CALL_ARG3(global_fault_cb,cmd_index,3,&fault_ret_flg);
                 cur_buf+=2;
@@ -145,7 +144,7 @@ void parase_buf(char *buf)
                 if(*cur_buf!='\n')CALL_ARG3(global_fault_cb,cmd_index,4,&fault_ret_flg);
                 break;
 
-            case CMD_SET:
+            case SET:
                 id=fetch_id_ind(cur_buf);
                 if(id==0xFF)CALL_ARG3(global_fault_cb,cmd_index,3,&fault_ret_flg);
                 cur_buf+=2;
@@ -154,27 +153,27 @@ void parase_buf(char *buf)
                 num_len=0;
                 switch (id)
                 {
-                    case ID_MM:
+                    case MM:
                         para.i8=buf2int(cur_buf,&num_len);
                         cur_buf+=num_len;
                         break;
 
-                    case ID_MV:
+                    case MV:
                         para.flt=buf2flt(cur_buf,&num_len);
                         cur_buf+=num_len;
                         break;
                         
-                    case ID_ML:
+                    case ML:
                         para.i32=buf2int(cur_buf,&num_len);
                         cur_buf+=num_len;
                         break;
                         
-                    case ID_MR:
+                    case MR:
                         para.i32=buf2int(cur_buf,&num_len);
                         cur_buf+=num_len;
                         break;
                         
-                    case ID_SD:
+                    case SD:
                         para.flt=buf2flt(cur_buf,&num_len);
                         cur_buf+=num_len;
                         break;
@@ -185,10 +184,10 @@ void parase_buf(char *buf)
                 }
                 break;
             
-            case CMD_PING:
+            case PING:
                 break;
 
-            case CMD_ERROR:
+            case ERROR:
                 break;
 
             default:
@@ -201,9 +200,9 @@ void parase_buf(char *buf)
         }
         if(FLG_GET(FAULT_FLG_RET,fault_ret_flg))return;
         if(!FLG_GET(FAULT_FLG_SKIP,fault_ret_flg))
-            CALL_ARG3(global_cb,cmd,id,&para);
+            CALL_ARG3(global_cb,cmd_index,id,&para);
         else FLG_CLR(FAULT_FLG_SKIP,fault_ret_flg);
-        if(cmd_index==CMD_COPY)return;
+        if(cmd_index==COPY)return;
         if(*cur_buf=='\n')return;
     }
 }
