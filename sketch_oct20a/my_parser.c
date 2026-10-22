@@ -89,18 +89,29 @@ void register_fault_cb(PARSE_FAULT_CB cb)   //fault cmd,error code
 }
 
 const char valid_cmd[]={'P','C','E','F','S'};
-const char valid_id[][2]={"mm","mv","ml","mr","sd"};
+const char valid_id[][2]={"mm","mv","ml","mr","sd","Pv","Iv","Dv"};
+const uint8_t float_para_ididx[]={1,4,5,6,7};
+
+uint8_t is_para_in(uint8_t val,uint8_t *db,uint32_t size)
+{
+    uint8_t *p;
+    for(register uint32_t _=0;_<size;_++){
+        if(*db++==val)return 1;
+    }
+    return 0;
+}
 
 uint8_t fetch_cmd_ind(char cmd_char)
 {
     uint8_t idx;
-    for(idx=0;idx<sizeof(valid_cmd);idx++)  if(valid_cmd[idx]==cmd_char)return idx;
+    for(idx=0;idx<sizeof(valid_cmd);idx++)
+        if(valid_cmd[idx]==cmd_char)return idx;
     return 0xFF;
 }
 uint8_t fetch_id_ind(char *id_buf)
 {
     uint8_t idx;
-    for(idx=0;idx<sizeof(valid_cmd);idx++)
+    for(idx=0;idx<sizeof(valid_id)/2;idx++)
         if(memcmp(valid_id[idx],id_buf,2)==0) return idx;
     return 0xFF;
 }
@@ -151,38 +162,55 @@ void parase_buf(char *buf)
                 if(*cur_buf==':')cur_buf++;
                 uint8_t num_len;
                 num_len=0;
-                switch (id)
-                {
-                    case MM:
-                        para.i8=buf2int(cur_buf,&num_len);
-                        cur_buf+=num_len;
-                        break;
+                
+                if(is_para_in(id,(uint8_t*)float_para_ididx,sizeof(float_para_ididx))){
+                    para.flt=buf2flt(cur_buf,&num_len);
+                    cur_buf+=num_len;
+                }else{
+                    switch (id){
+                        case MM:
+                            para.i8=buf2int(cur_buf,&num_len);
+                            cur_buf+=num_len;
+                            break;
 
-                    case MV:
-                        para.flt=buf2flt(cur_buf,&num_len);
-                        cur_buf+=num_len;
-                        break;
-                        
-                    case ML:
-                        para.i32=buf2int(cur_buf,&num_len);
-                        cur_buf+=num_len;
-                        break;
-                        
-                    case MR:
-                        para.i32=buf2int(cur_buf,&num_len);
-                        cur_buf+=num_len;
-                        break;
-                        
-                    case SD:
-                        para.flt=buf2flt(cur_buf,&num_len);
-                        cur_buf+=num_len;
-                        break;
-                    
-                    default:
-                        CALL_ARG3(global_fault_cb,cmd_index,3,&fault_ret_flg);
-                        break;
+                        default:
+                            para.i32=buf2int(cur_buf,&num_len);
+                            cur_buf+=num_len;
+                            break;
+                    }
                 }
-                break;
+                //switch (id)
+                //{
+                //    case MM:
+                //        para.i8=buf2int(cur_buf,&num_len);
+                //        cur_buf+=num_len;
+                //        break;
+                //
+                //    case MV:
+                //        para.flt=buf2flt(cur_buf,&num_len);
+                //        cur_buf+=num_len;
+                //        break;
+                //        
+                //    case ML:
+                //        para.i32=buf2int(cur_buf,&num_len);
+                //        cur_buf+=num_len;
+                //        break;
+                //        
+                //    case MR:
+                //        para.i32=buf2int(cur_buf,&num_len);
+                //        cur_buf+=num_len;
+                //        break;
+                //        
+                //    case SD:
+                //        para.flt=buf2flt(cur_buf,&num_len);
+                //        cur_buf+=num_len;
+                //        break;
+                //    
+                //    default:
+                //        CALL_ARG3(global_fault_cb,cmd_index,3,&fault_ret_flg);
+                //        break;
+                //}
+                //break;
             
             case PING:
                 break;

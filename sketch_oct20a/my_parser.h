@@ -1,7 +1,3 @@
-#ifdef __cplusplus
-extern "C" {
-#endif
-
 #ifndef __DECODE_H_
 #define __DECODE_H_
 #include <stdint.h>
@@ -37,6 +33,10 @@ typedef enum{
     ML,
     MR,
     SD,
+
+    Pv,
+    Iv,
+    Dv,
 }ID_t;
 
 typedef enum{
@@ -54,18 +54,17 @@ typedef union{
     char* pnt;
 }b32_para_t;
 
+extern const uint8_t float_para_ididx[];
+
 typedef void (*PARSE_CB)(CMD_t,ID_t,b32_para_t*);
 typedef void (*PARSE_FAULT_CB)(CMD_t,uint8_t,uint8_t*);
 
 int buf2int(char *buf,uint8_t *bytes_to_skip);
 float buf2flt(char *buf,uint8_t *bytes_to_skip);
+uint8_t is_para_in(uint8_t val,uint8_t *db,uint32_t size);
 
 void register_parse_cb(PARSE_CB cb);   //cmd,id,para
 void register_fault_cb(PARSE_FAULT_CB cb);   //fault cmd,error code,return flags
 void parase_buf(char *buf);
 
-#endif
-
-#ifdef __cplusplus
-}
 #endif
