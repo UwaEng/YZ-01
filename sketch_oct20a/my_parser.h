@@ -1,7 +1,12 @@
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #ifndef __DECODE_H_
 #define __DECODE_H_
 #include <stdint.h>
 #include <string.h>
+#include <stdlib.h>
 
 #define in_range(x,dl,ul) ((x>=dl)&&(x<=ul))
 #define FLG_GET(flg,var) (var&flg)
@@ -10,18 +15,11 @@
 #define FLG_TOG(flg,var) (var^=flg)
 #define is_letter(x) (in_range(x,'a','z')||in_range(x,'A','Z'))
 #define CALL_ARG3(func,arg0,arg1,arg2) if(func!=NULL)func(arg0,arg1,arg2)
-
-//#define CMD_PING 0
-//#define CMD_COPY 1
-//#define CMD_ERROR 2
-//#define CMD_FETCH 3
-//#define CMD_SET 4
-
-//#define ID_MM 0
-//#define ID_MV 1
-//#define ID_ML 2
-//#define ID_MR 3
-//#define ID_SD 4
+#define FETCH_ID    do{ \
+                    id=fetch_id_ind(cur_buf);   \
+                    if(id==0xFF)CALL_ARG3(global_fault_cb,cmd_index,3,&fault_ret_flg);  \
+                    cur_buf+=2; \
+                    if(*cur_buf==':')cur_buf++;}while(0)
 
 #define FAULT_IGNORE    0
 #define FAULT_FLG_RET   0x01
@@ -59,12 +57,15 @@ extern const uint8_t float_para_ididx[];
 typedef void (*PARSE_CB)(CMD_t,ID_t,b32_para_t*);
 typedef void (*PARSE_FAULT_CB)(CMD_t,uint8_t,uint8_t*);
 
-int buf2int(char *buf,uint8_t *bytes_to_skip);
-float buf2flt(char *buf,uint8_t *bytes_to_skip);
 uint8_t is_para_in(uint8_t val,uint8_t *db,uint32_t size);
 
 void register_parse_cb(PARSE_CB cb);   //cmd,id,para
 void register_fault_cb(PARSE_FAULT_CB cb);   //fault cmd,error code,return flags
 void parase_buf(char *buf);
 
+#endif
+
+
+#ifdef __cplusplus
+}
 #endif
